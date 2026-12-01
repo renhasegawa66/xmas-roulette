@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xmas プレゼントルーレット</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #0f2a1d;
+    --bg2: #1b4332;
+    --card: rgba(255,255,255,0.08);
+    --card-border: rgba(255,255,255,0.16);
+    --text: #fdf8ef;
+    --muted: #c9d8cf;
+    --red: #d62839;
+    --red-dark: #a4161a;
+    --gold: #f4c95d;
+    --green: #2d6a4f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Maru Gothic ProN", sans-serif;
+    color: var(--text);
+    background: radial-gradient(ellipse at top, var(--bg2), var(--bg1) 70%) fixed;
+    overflow-x: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { text-align: center; margin-bottom: 20px; padding: 0 36px; }
+  .nw { white-space: nowrap; }
+  h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: .02em; }
+  h1 .accent { color: var(--gold); }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+
+  .wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .wheels { grid-template-columns: 1fr; } }
+
+  .wheel-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .wheel-title {
+    width: 100%; text-align: center; font: inherit; font-weight: 800; font-size: 1.2rem;
+    color: var(--text); background: transparent; border: 1px dashed transparent; border-radius: 10px;
+    padding: 6px 8px;
+  }
+  .wheel-title:hover, .wheel-title:focus { border-color: var(--card-border); outline: none; background: rgba(0,0,0,.15); }
+
+  .wheel-wrap { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 10px 0 6px; }
+  .wheel-wrap canvas { width: 100%; height: 100%; display: block; }
+  .pointer {
+    position: absolute; top: -6px; left: 50%; width: 34px; height: 46px;
+    transform: translateX(-50%) rotate(0deg); transform-origin: 50% 12px;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); z-index: 2;
+    transition: transform .06s ease-out;
+  }
+  .pointer.kick { transform: translateX(-50%) rotate(-22deg); transition: none; }
+  .hub {
+    position: absolute; top: 50%; left: 50%; width: 18%; aspect-ratio: 1; transform: translate(-50%,-50%);
+    border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d6, var(--gold) 55%, #b8862b);
+    box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 -2px 4px rgba(0,0,0,.2);
+    display: grid; place-items: center; font-size: clamp(1rem, 4vw, 1.7rem);
+  }
+
+  .result {
+    min-height: 2.6em; text-align: center; font-weight: 800; font-size: 1.15rem; color: var(--gold);
+    display: flex; align-items: center; justify-content: center; padding: 0 8px;
+  }
+  .result.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  .btn {
+    font: inherit; font-weight: 800; border: none; cursor: pointer; border-radius: 999px;
+    padding: 12px 28px; font-size: 1.05rem; color: #fff;
+    background: linear-gradient(180deg, var(--red), var(--red-dark));
+    box-shadow: 0 4px 0 #6b0f12, 0 6px 14px rgba(0,0,0,.3);
+    transition: transform .08s, box-shadow .08s, opacity .2s;
+  }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #6b0f12, 0 3px 8px rgba(0,0,0,.3); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.gold { background: linear-gradient(180deg, #f7d77f, #d9a530); color: #3b2a05; box-shadow: 0 4px 0 #8a6516, 0 6px 14px rgba(0,0,0,.3); }
+  .btn.small { padding: 8px 16px; font-size: .9rem; box-shadow: 0 3px 0 #6b0f12; }
+  .btn.ghost { background: rgba(255,255,255,.12); box-shadow: none; color: var(--text); }
+  .btn.ghost:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+
+  .both-row { display: flex; justify-content: center; margin: 22px 0 6px; }
+  .both-row .btn { font-size: 1.25rem; padding: 14px 40px; }
+
+  details.editor { width: 100%; margin-top: 12px; background: rgba(0,0,0,.18); border-radius: 14px; padding: 4px 12px; }
+  details.editor summary { cursor: pointer; padding: 10px 2px; font-weight: 700; color: var(--muted); list-style: none; }
+  details.editor summary::-webkit-details-marker { display: none; }
+  details.editor summary::before { content: "▶ "; font-size: .75em; }
+  details.editor[open] summary::before { content: "▼ "; }
+
+  .seg-head, .seg-row { display: grid; grid-template-columns: 34px 1fr 64px 52px 34px; gap: 6px; align-items: center; }
+  .seg-head { font-size: .75rem; color: var(--muted); padding: 0 0 4px; }
+  .seg-row { padding: 4px 0; }
+  @media (max-width: 420px) {
+    .seg-head, .seg-row { grid-template-columns: 30px 1fr 50px 44px 30px; gap: 5px; }
+    .seg-row input[type=color], .seg-row .del { width: 30px; height: 30px; }
+  }
+  .seg-row input[type=color] { width: 34px; height: 34px; border: none; padding: 0; background: none; cursor: pointer; border-radius: 8px; }
+  .seg-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .seg-row input[type=color]::-webkit-color-swatch { border: 2px solid rgba(255,255,255,.4); border-radius: 8px; }
+  .seg-row input[type=text], .seg-row input[type=number] {
+    font: inherit; width: 100%; min-width: 0; padding: 7px 8px; border-radius: 8px;
+    border: 1px solid var(--card-border); background: rgba(255,255,255,.92); color: #1a1a1a; font-size: 16px;
+  }
+  .seg-row input[type=number] { text-align: right; }
+  .seg-row .pct { font-size: .8rem; color: var(--gold); text-align: right; font-variant-numeric: tabular-nums; }
+  .seg-row .del { width: 34px; height: 34px; border-radius: 8px; border: none; cursor: pointer; background: rgba(255,255,255,.12); color: var(--text); font-size: 1rem; }
+  .seg-row .del:hover { background: var(--red); }
+  .editor-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0 12px; }
+  .hint { font-size: .78rem; color: var(--muted); margin: 0 0 8px; }
+
+  /* modal */
+  .modal { position: fixed; inset: 0; display: none; place-items: center; z-index: 10; background: rgba(0,0,0,.55); padding: 16px; }
+  .modal.show { display: grid; }
+  .modal-box {
+    background: linear-gradient(180deg, #fffaf0, #fbe9c9); color: #3b1d10; border-radius: 22px;
+    padding: 26px 22px 22px; max-width: 460px; width: 100%; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,.5); border: 4px solid var(--gold);
+    animation: pop .5s cubic-bezier(.2,1.6,.4,1);
+  }
+  .modal-box h2 { margin: 0 0 14px; font-size: 1.4rem; }
+  .modal-item { background: #fff; border-radius: 14px; padding: 12px; margin: 10px 0; border: 2px solid #f0d9a8; }
+  .modal-item .label { font-size: .85rem; color: #8a5a3c; }
+  .modal-item .value { font-size: 1.5rem; font-weight: 800; color: var(--red-dark); word-break: break-word; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
+
+  .mute-btn { position: absolute; top: 12px; right: 12px; z-index: 5; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
+<button class="btn ghost small mute-btn" id="muteBtn" aria-label="サウンド切替">🔊</button>
+
+<main>
+  <header>
+    <h1><span class="nw">🎄 Xmas <span class="accent">プレゼント</span></span> <span class="nw">ルーレット 🎁</span></h1>
+    <p>タイトル・項目・確率はタップして自由に編集できます</p>
+  </header>
+
+  <section class="wheels" id="wheels"></section>
+
+  <div class="both-row">
+    <button class="btn gold" id="spinBoth">🎅 ふたり同時にまわす！</button>
+  </div>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h2>🎉 決まりました！ 🎉</h2>
+    <div id="modalItems"></div>
+    <button class="btn" id="modalClose" style="margin-top:10px">OK</button>
+  </div>
+</div>
+
+<template id="wheelTpl">
+  <article class="wheel-card">
+    <input class="wheel-title" type="text" maxlength="30" aria-label="ルーレットのタイトル">
+    <div class="wheel-wrap">
+      <svg class="pointer" viewBox="0 0 34 46" aria-hidden="true">
+        <circle cx="17" cy="12" r="10" fill="#f4c95d" stroke="#8a6516" stroke-width="2"/>
+        <path d="M5 16 L17 44 L29 16 Z" fill="#d62839" stroke="#6b0f12" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="17" cy="12" r="4" fill="#fff6d6"/>
+      </svg>
+      <canvas></canvas>
+      <div class="hub">🎁</div>
+    </div>
+    <div class="result" aria-live="polite"></div>
+    <button class="btn spin-btn">まわす</button>
+    <details class="editor">
+      <summary>マスを編集する</summary>
+      <p class="hint">「重み」が大きいほど当たりやすくなります（マスの大きさにも反映）</p>
+      <div class="seg-head"><span>色</span><span>項目</span><span>重み</span><span style="text-align:right">確率</span><span></span></div>
+      <div class="seg-list"></div>
+      <div class="editor-actions">
+        <button class="btn small add-btn">＋ マスを追加</button>
+        <button class="btn small ghost even-btn">確率を均等にする</button>
+        <button class="btn small ghost reset-btn">初期値に戻す</button>
+      </div>
+    </details>
+  </article>
+</template>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'xmas-roulette-v1';
+  const PALETTE = ['#d62839', '#2d6a4f', '#f4c95d', '#3a86ff', '#e85d75', '#52b788', '#9d4edd', '#f77f00', '#1d3557', '#ffafcc'];
+
+  const DEFAULTS = [
+    {
+      title: '🎅 夫 → 妻 へのプレゼント',
+      segments: [
+        { text: 'コスメ', weight: 3, color: '#d62839' },
+        { text: 'アクセサリー', weight: 2, color: '#2d6a4f' },
+        { text: 'バッグ', weight: 1, color: '#f4c95d' },
+        { text: '花束＋手紙', weight: 2, color: '#3a86ff' },
+        { text: 'ディナー招待', weight: 2, color: '#e85d75' },
+        { text: '好きな物1つ', weight: 1, color: '#52b788' },
+      ],
+    },
+    {
+      title: '🤶 妻 → 夫 へのプレゼント',
+      segments: [
+        { text: '財布', weight: 2, color: '#1d3557' },
+        { text: '時計', weight: 1, color: '#f4c95d' },
+        { text: 'ガジェット', weight: 2, color: '#9d4edd' },
+        { text: 'お酒', weight: 3, color: '#d62839' },
+        { text: '服・小物', weight: 2, color: '#2d6a4f' },
+        { text: '体験ギフト', weight: 1, color: '#f77f00' },
+      ],
+    },
+  ];
+
+  // ---------- storage ----------
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.wheels) && data.wheels.length === 2) return data;
+      }
+    } catch (e) {}
+    return { wheels: structuredClone(DEFAULTS), muted: false };
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  const state = load();
+
+  // ---------- audio ----------
+  let actx = null;
+  function audio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function tick(pitch = 1) {
+    if (state.muted) return;
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(1500 * pitch, t);
+    o.frequency.exponentialRampToValueAtTime(600 * pitch, t + 0.04);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + 0.06);
+  }
+  function fanfare() {
+    if (state.muted) return;
+    const ctx = audio(); if (!ctx) return;
+    const notes = [784, 988, 1175, 1568]; // G5 B5 D6 G6
+    notes.forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.1;
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (i === notes.length - 1 ? 0.9 : 0.25));
+      o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 1);
+    });
+  }
+
+  // ---------- wheel ----------
+  const TAU = Math.PI * 2;
+
+  function textColorFor(hex) {
+    const h = hex.replace('#', '');
+    const r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 170 ? '#2b1a0e' : '#ffffff';
+  }
+
+  class Wheel {
+    constructor(index, root) {
+      this.index = index;
+      this.data = state.wheels[index];
+      this.rotation = 0;           // radians, clockwise
+      this.spinning = false;
+      this.root = root;
+      this.canvas = root.querySelector('canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.pointer = root.querySelector('.pointer');
+      this.resultEl = root.querySelector('.result');
+      this.spinBtn = root.querySelector('.spin-btn');
+      this.titleEl = root.querySelector('.wheel-title');
+      this.listEl = root.querySelector('.seg-list');
+      this.pitch = index === 0 ? 1 : 0.8;
+
+      this.titleEl.value = this.data.title;
+      this.titleEl.addEventListener('input', () => { this.data.title = this.titleEl.value; save(); });
+      this.spinBtn.addEventListener('click', () => { this.spin(); });
+      root.querySelector('.add-btn').addEventListener('click', () => {
+        const used = new Set(this.data.segments.map(s => s.color));
+        const color = PALETTE.find(c => !used.has(c)) || PALETTE[this.data.segments.length % PALETTE.length];
+        this.data.segments.push({ text: '新しい項目', weight: 1, color });
+        this.changed(true);
+        const inputs = this.listEl.querySelectorAll('input[type=text]');
+        inputs[inputs.length - 1]?.select();
+      });
+      root.querySelector('.even-btn').addEventListener('click', () => {
+        this.data.segments.forEach(s => s.weight = 1);
+        this.changed(true);
+      });
+      root.querySelector('.reset-btn').addEventListener('click', () => {
+        if (!confirm('このルーレットを初期値に戻しますか？')) return;
+        state.wheels[this.index] = structuredClone(DEFAULTS[this.index]);
+        this.data = state.wheels[this.index];
+        this.titleEl.value = this.data.title;
+        this.changed(true);
+      });
+
+      this.renderEditor();
+      this.resize();
+    }
+
+    segmentsValid() {
+      return this.data.segments.filter(s => s.weight > 0);
+    }
+
+    // returns [{seg, start, end}] in wheel-frame angles (clockwise from top)
+    layout() {
+      const segs = this.segmentsValid();
+      const total = segs.reduce((a, s) => a + s.weight, 0);
+      let acc = 0;
+      return segs.map(s => {
+        const start = acc / total * TAU;
+        acc += s.weight;
+        return { seg: s, start, end: acc / total * TAU };
+      });
+    }
+
+    changed(rebuildEditor) {
+      save();
+      if (rebuildEditor) this.renderEditor(); else this.updatePercents();
+      this.draw();
+      updateBothBtn();
+    }
+
+    renderEditor() {
+      this.listEl.innerHTML = '';
+      this.data.segments.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'seg-row';
+        row.innerHTML = `
+          <input type="color" aria-label="色">
+          <input type="text" maxlength="20" aria-label="項目名">
+          <input type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="重み">
+          <span class="pct"></span>
+          <button class="del" aria-label="削除">✕</button>`;
+        const [color, text, weight] = row.querySelectorAll('input');
+        color.value = s.color; text.value = s.text; weight.value = s.weight;
+        color.addEventListener('input', () => { s.color = color.value; this.changed(false); });
+        text.addEventListener('input', () => { s.text = text.value; this.changed(false); });
+        weight.addEventListener('input', () => {
+          let v = parseFloat(weight.value);
+          if (!isFinite(v) || v < 0) v = 0;
+          if (v > 100) v = 100;
+          s.weight = v;
+          this.changed(false);
+        });
+        weight.addEventListener('blur', () => { weight.value = s.weight; });
+        row.querySelector('.del').addEventListener('click', () => {
+          if (this.data.segments.length <= 2) { alert('マスは2つ以上必要です'); return; }
+          this.data.segments.splice(i, 1);
+          this.changed(true);
+        });
+        this.listEl.appendChild(row);
+      });
+      this.updatePercents();
+    }
+
+    updatePercents() {
+      const total = this.segmentsValid().reduce((a, s) => a + s.weight, 0);
+      this.listEl.querySelectorAll('.seg-row').forEach((row, i) => {
+        const s = this.data.segments[i];
+        const pct = total > 0 && s.weight > 0 ? (s.weight / total * 100) : 0;
+        row.querySelector('.pct').textContent = (Math.round(pct * 10) / 10) + '%';
+      });
+      const ok = this.segmentsValid().length >= 1;
+      this.spinBtn.disabled = this.spinning || !ok;
+    }
+
+    resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      this.size = rect.width;
+      this.canvas.width = Math.round(rect.width * dpr);
+      this.canvas.height = Math.round(rect.width * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.draw();
+    }
+
+    draw() {
+      const ctx = this.ctx, S = this.size;
+      if (!S) return;
+      const c = S / 2, R = S / 2 - 8;
+      ctx.clearRect(0, 0, S, S);
+
+      // outer rim
+      ctx.save();
+      ctx.beginPath(); ctx.arc(c, c, R + 6, 0, TAU);
+      const rim = ctx.createRadialGradient(c, c, R - 4, c, c, R + 8);
+      rim.addColorStop(0, '#8a6516'); rim.addColorStop(.5, '#f4c95d'); rim.addColorStop(1, '#8a6516');
+      ctx.fillStyle = rim; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.fill();
+      ctx.restore();
+
+      const lay = this.layout();
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate(this.rotation);
+      // canvas angle 0 = +x (3 o'clock); our 0 = top => offset -90deg
+      const off = -Math.PI / 2;
+      if (lay.length === 0) {
+        ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = '#555'; ctx.fill();
+      }
+      lay.forEach(({ seg, start, end }) => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, R, start + off, end + off);
+        ctx.closePath();
+        ctx.fillStyle = seg.color; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
+
+        // label
+        const mid = (start + end) / 2 + off;
+        const span = end - start;
+        ctx.save();
+        ctx.rotate(mid);
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = textColorFor(seg.color);
+        const maxW = R * 0.68;
+        const arcH = Math.max(8, Math.min(span * R * 0.55, R * 0.14));
+        let fs = Math.min(arcH, S * 0.055);
+        const label = seg.text || '';
+        ctx.font = `800 ${fs}px "M PLUS Rounded 1c", sans-serif`;
+        let w = ctx.measureText(label).width;
+        if (w > maxW) { fs = Math.max(7, fs * maxW / w); ctx.font = `800 ${fs}px "M PLUS Rounded 1c", sans-serif`; }
+        ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 2;
+        ctx.fillText(label, R - 14, 0);
+        ctx.restore();
+      });
+      ctx.restore();
+
+      // rim lights
+      const n = 24;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * TAU;
+        ctx.beginPath();
+        ctx.arc(c + Math.cos(a) * (R + 2), c + Math.sin(a) * (R + 2), Math.max(2, S * 0.008), 0, TAU);
+        ctx.fillStyle = (i % 2 === (this.lightPhase || 0)) ? '#fffbe6' : '#e6b84a';
+        ctx.fill();
+      }
+    }
+
+    indexAt(rotation) {
+      const a = ((-rotation % TAU) + TAU) % TAU;
+      const lay = this.layout();
+      for (let i = 0; i < lay.length; i++) if (a >= lay[i].start && a < lay[i].end) return i;
+      return lay.length - 1;
+    }
+
+    pickWeighted() {
+      const lay = this.layout();
+      const total = lay.reduce((a, l) => a + l.seg.weight, 0);
+      let r = Math.random() * total;
+      for (const l of lay) { r -= l.seg.weight; if (r < 0) return l; }
+      return lay[lay.length - 1];
+    }
+
+    kickPointer() {
+      this.pointer.classList.add('kick');
+      clearTimeout(this._kt);
+      this._kt = setTimeout(() => this.pointer.classList.remove('kick'), 40);
+    }
+
+    spin() {
+      if (this.spinning || this.segmentsValid().length === 0) return Promise.resolve(null);
+      audio();
+      this.spinning = true;
+      this.spinBtn.disabled = true;
+      this.root.querySelector('details').open = false;
+      this.resultEl.textContent = '';
+      this.resultEl.classList.remove('pop');
+      updateBothBtn();
+
+      const target = this.pickWeighted();
+      const span = target.end - target.start;
+      // land somewhere inside the target slice, away from the edges
+      const landAt = target.start + span * (0.15 + Math.random() * 0.7);
+      const r0 = this.rotation;
+      const turns = 6 + Math.floor(Math.random() * 3);
+      const need = (((-landAt - r0) % TAU) + TAU) % TAU;
+      const r1 = r0 + turns * TAU + need;
+      const duration = 5200 + Math.random() * 1600;
+      const start = performance.now();
+      // ease-out quint: fast "trrrrr" then slow "ta...ta...ta"
+      const ease = t => 1 - Math.pow(1 - t, 5);
+      let lastIdx = this.indexAt(r0);
+      let lastLight = 0;
+
+      return new Promise(resolve => {
+        const frame = now => {
+          const t = Math.min(1, (now - start) / duration);
+          this.rotation = r0 + (r1 - r0) * ease(t);
+          if (now - lastLight > 120) { this.lightPhase = this.lightPhase ? 0 : 1; lastLight = now; }
+          const idx = this.indexAt(this.rotation);
+          if (idx !== lastIdx) { tick(this.pitch); this.kickPointer(); lastIdx = idx; }
+          this.draw();
+          if (t < 1) { requestAnimationFrame(frame); return; }
+          this.rotation = r1 % TAU;
+          this.spinning = false;
+          this.spinBtn.disabled = false;
+          const winner = target.seg.text || '(無題)';
+          this.resultEl.textContent = '🎁 ' + winner;
+          void this.resultEl.offsetWidth;
+          this.resultEl.classList.add('pop');
+          updateBothBtn();
+          resolve(winner);
+        };
+        requestAnimationFrame(frame);
+      });
+    }
+  }
+
+  // ---------- build ----------
+  const wheelsEl = document.getElementById('wheels');
+  const tpl = document.getElementById('wheelTpl');
+  const wheels = state.wheels.map((_, i) => {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    wheelsEl.appendChild(node);
+    return new Wheel(i, node);
+  });
+
+  const spinBothBtn = document.getElementById('spinBoth');
+  function updateBothBtn() {
+    if (!spinBothBtn) return;
+    spinBothBtn.disabled = wheels.some(w => w.spinning || w.segmentsValid().length === 0);
+  }
+  updateBothBtn();
+
+  // wrap spin for single-button result display
+  wheels.forEach(w => {
+    const orig = w.spin.bind(w);
+    w.spin = (opts = {}) => {
+      const p = orig();
+      if (!opts.silent) p.then(res => { if (res != null) showResult([{ label: w.data.title, value: res }]); });
+      return p;
+    };
+  });
+
+  spinBothBtn.addEventListener('click', async () => {
+    const results = await Promise.all(wheels.map(w => w.spin({ silent: true })));
+    if (results.some(r => r == null)) return;
+    showResult(wheels.map((w, i) => ({ label: w.data.title, value: results[i] })));
+  });
+
+  // ---------- result modal & confetti ----------
+  const modal = document.getElementById('modal');
+  const modalItems = document.getElementById('modalItems');
+  function showResult(items) {
+    modalItems.innerHTML = '';
+    items.forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'modal-item';
+      const l = document.createElement('div'); l.className = 'label'; l.textContent = it.label;
+      const v = document.createElement('div'); v.className = 'value'; v.textContent = it.value;
+      d.append(l, v); modalItems.appendChild(d);
+    });
+    modal.classList.add('show');
+    fanfare();
+    confetti();
+  }
+  document.getElementById('modalClose').addEventListener('click', () => modal.classList.remove('show'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+
+  const cf = document.getElementById('confetti');
+  const cfx = cf.getContext('2d');
+  let pieces = [], cfRunning = false;
+  function sizeFx() { cf.width = innerWidth; cf.height = innerHeight; snow.width = innerWidth; snow.height = innerHeight; }
+  function confetti() {
+    const colors = ['#d62839', '#f4c95d', '#2d6a4f', '#ffffff', '#3a86ff', '#e85d75'];
+    for (let i = 0; i < 160; i++) {
+      pieces.push({
+        x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * 0.45,
+        vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4,
+        r: Math.random() * TAU, vr: (Math.random() - .5) * .3,
+        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+        c: colors[(Math.random() * colors.length) | 0], life: 0,
+      });
+    }
+    if (!cfRunning) { cfRunning = true; requestAnimationFrame(cfLoop); }
+  }
+  function cfLoop() {
+    cfx.clearRect(0, 0, cf.width, cf.height);
+    pieces.forEach(p => {
+      p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+      cfx.save(); cfx.translate(p.x, p.y); cfx.rotate(p.r);
+      cfx.fillStyle = p.c; cfx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.life * 0.1)));
+      cfx.restore();
+    });
+    pieces = pieces.filter(p => p.y < cf.height + 40);
+    if (pieces.length) requestAnimationFrame(cfLoop); else { cfRunning = false; cfx.clearRect(0, 0, cf.width, cf.height); }
+  }
+
+  // ---------- snow ----------
+  const snow = document.getElementById('snow');
+  const sx = snow.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .2 + Math.random() * .6, d: Math.random() * TAU }));
+  function snowLoop() {
+    sx.clearRect(0, 0, snow.width, snow.height);
+    sx.fillStyle = 'rgba(255,255,255,.75)';
+    flakes.forEach(f => {
+      f.y += f.s / snow.height * 2; f.d += 0.01;
+      if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+      sx.beginPath(); sx.arc(f.x * snow.width + Math.sin(f.d) * 12, f.y * snow.height, f.r, 0, TAU); sx.fill();
+    });
+    requestAnimationFrame(snowLoop);
+  }
+  sizeFx();
+  if (!reduceMotion) requestAnimationFrame(snowLoop);
+
+  // ---------- misc ----------
+  const muteBtn = document.getElementById('muteBtn');
+  const syncMute = () => { muteBtn.textContent = state.muted ? '🔇' : '🔊'; };
+  syncMute();
+  muteBtn.addEventListener('click', () => { state.muted = !state.muted; save(); syncMute(); });
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); wheels.forEach(w => w.resize()); }, 100); });
+  if (document.fonts) document.fonts.ready.then(() => wheels.forEach(w => w.draw()));
+
+  window.__wheels = wheels; // for debugging
+})();
+</script>
+</body>
+</html>
