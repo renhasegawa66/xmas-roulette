@@ -89,6 +89,8 @@
   .status-pill.done .st { color: var(--ok); }
 
   /* form */
+  a.btn { display: inline-block; text-decoration: none; }
+  #lastRoom a { color: var(--gold); font-weight: 700; }
   .role-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .role-btn {
     font: inherit; font-weight: 800; font-size: 1.05rem; padding: 14px 8px; border-radius: 14px; cursor: pointer;
@@ -207,25 +209,24 @@
     <p>ふたりが内緒で欲しいものを入力 → そろったらルーレット！</p>
   </header>
 
-  <!-- 1. ルーム未作成 -->
+  <!-- 部屋が見つからないとき -->
   <section id="homeView" class="card narrow center" hidden>
-    <h2>はじめに「ふたりの部屋」を作ります</h2>
-    <p>部屋を作ると専用のリンクができます。<br>そのリンクを相手に送って、それぞれのスマホで欲しいものを入力してください。</p>
-    <button class="btn gold" id="createRoomBtn">🎄 ふたりの部屋を作る</button>
-    <div class="form-msg" id="homeMsg"></div>
+    <h2>部屋が見つかりませんでした</h2>
+    <p>リンクが正しいか確認してください。</p>
+    <a class="btn gold" href="./">🎄 最初から始める</a>
   </section>
 
-  <!-- 2. ルーム -->
-  <div id="roomView" hidden>
-    <section class="card narrow" id="shareCard">
-      <h2>💌 このリンクを相手に送ってください</h2>
+  <div id="roomView">
+    <section class="card narrow" id="shareCard" hidden>
+      <h2>💌 このリンクを妻に送ってください</h2>
+      <p>妻がこのリンクを開くと、妻用の入力画面になります。</p>
       <div class="share-row">
         <input class="share-url" id="shareUrl" readonly aria-label="共有リンク">
         <button class="btn small" id="shareBtn">送る</button>
       </div>
     </section>
 
-    <section class="card narrow">
+    <section class="card narrow" id="statusCard" hidden>
       <h2>📮 入力状況</h2>
       <div class="status-row">
         <div class="status-pill" id="stHusband"><div class="who">🎅 夫</div><div class="st">まだ</div></div>
@@ -234,12 +235,9 @@
     </section>
 
     <section class="card narrow" id="formCard">
-      <h2>🎁 欲しいものを内緒で入力</h2>
-      <p>あなたはどっち？ 入力内容はふたりとも送信するまで相手には見えません。</p>
-      <div class="role-pick" role="group" aria-label="役割の選択">
-        <button class="role-btn" data-role="husband" aria-pressed="false">🎅 夫<small></small></button>
-        <button class="role-btn" data-role="wife" aria-pressed="false">🤶 妻<small></small></button>
-      </div>
+      <h2 id="formTitle"></h2>
+      <p id="formLead"></p>
+      <p id="lastRoom" hidden></p>
 
       <form id="wishForm" hidden novalidate>
         <div class="budget-note" id="budgetNote"></div>
@@ -264,7 +262,7 @@
       <button class="btn gold" id="spinBoth" disabled>🎅 ふたり同時にまわす！</button>
     </div>
 
-    <footer><a href="./" id="newRoomLink">別の部屋を新しく作る</a></footer>
+    <footer id="footer" hidden><a href="./" id="newRoomLink">最初からやり直す（新しい部屋を作る）</a></footer>
   </div>
 </main>
 
@@ -684,7 +682,7 @@
 
   // ---------- app state ----------
   const params = new URLSearchParams(location.search);
-  const roomId = (params.get('r') || '').replace(/[^a-z0-9]/g, '');
+  let roomId = (params.get('r') || '').replace(/[^a-z0-9]/g, '');
   let status = { husband: false, wife: false };
   let myRole = null;
   let revealed = false;
@@ -702,32 +700,17 @@
     return t;
   }
 
-  // ---------- home ----------
-  if (!roomId) {
-    $('homeView').hidden = false;
-    $('createRoomBtn').addEventListener('click', async () => {
-      const btn = $('createRoomBtn');
-      btn.disabled = true; $('homeMsg').textContent = '';
-      try {
-        const id = await rpc('xmas_create_room');
-        location.href = `?r=${encodeURIComponent(id)}`;
-      } catch (e) {
-        $('homeMsg').textContent = e.message; btn.disabled = false;
-      }
-    });
-    return;
-  }
-
-  // ---------- room ----------
-  $('roomView').hidden = false;
-  const shareLink = `${location.origin}${location.pathname}?r=${roomId}`;
-  $('shareUrl').value = shareLink;
+  // ---------- 流れ ----------
+  // 1) 夫がトップページで入力 → 送信時に部屋を作成し、URL(?r=...)を発行
+  // 2) 夫がそのURLを妻に送る → 妻はURLを開いて入力
+  const shareLink = () => `${location.origin}${location.pathname}?r=${roomId}`;
+  function setupShare() { $('shareUrl').value = shareLink(); }
   $('shareBtn').addEventListener('click', async () => {
     const text = 'クリスマスプレゼントのルーレット🎄 欲しいものを内緒で入力してね！';
     if (navigator.share) {
-      try { await navigator.share({ title: 'Xmas プレゼントルーレット', text, url: shareLink }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      try { await navigator.share({ title: 'Xmas プレゼントルーレット', text, url: shareLink() }); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    try { await navigator.clipboard.writeText(shareLink); toast('リンクをコピーしました'); }
+    try { await navigator.clipboard.writeText(shareLink()); toast('リンクをコピーしました'); }
     catch (e) { $('shareUrl').select(); toast('リンクを長押ししてコピーしてください'); }
   });
   $('shareUrl').addEventListener('focus', e => e.target.select());
@@ -819,20 +802,21 @@
   }
   $('addRowBtn').addEventListener('click', () => addRow('', true));
 
-  const roleBtns = $('formCard').querySelectorAll('.role-btn');
   function renderForm() {
-    roleBtns.forEach(b => {
-      const r = b.dataset.role;
-      const takenByOther = status[r] && !myToken(r);
-      b.disabled = takenByOther;
-      b.querySelector('small').textContent = takenByOther ? '相手が送信済み' : (status[r] ? '送信済み' : '');
-      b.setAttribute('aria-pressed', String(r === myRole));
-    });
+    $('statusCard').hidden = !roomId;
+    $('footer').hidden = !roomId;
+    $('shareCard').hidden = !(roomId && myRole === 'husband' && !revealed);
+    if (!myRole) { $('formCard').hidden = true; return; }
+    const isH = myRole === 'husband';
+    $('formTitle').textContent = isH ? '🎅 夫の欲しいものを内緒で入力' : '🤶 妻の欲しいものを内緒で入力';
+    $('formLead').textContent = isH
+      ? (roomId ? '入力内容はふたりとも送信するまで妻には見えません。' : 'まずは夫が入力します。送信すると、妻に送るためのリンクができます。')
+      : '夫はもう入力済みです。入力内容はふたりとも送信するまで夫には見えません。';
+    const mine = !!myToken(myRole);
+    const submitted = !!(roomId && status[myRole]);
     const bothDone = status.husband && status.wife;
-    // ふたりとも送信済みなら、この端末で送信した人以外にはフォームを出さない
-    $('formCard').hidden = bothDone && !(myRole && status[myRole]);
-    if (!myRole) { $('wishForm').hidden = true; $('doneBox').hidden = true; return; }
-    const submitted = status[myRole];
+    // 同じ役が別の端末から送信済み、またはふたりとも完了してこの端末は未送信 → フォームは出さない
+    $('formCard').hidden = (submitted && !mine) || (bothDone && !mine);
     if (submitted && !editing) {
       $('wishForm').hidden = true; $('doneBox').hidden = false;
       if (bothDone) {
@@ -841,12 +825,13 @@
         $('editBtn').hidden = true;
       } else {
         $('doneTitle').textContent = '送信しました！';
-        $('doneText').textContent = '相手の入力が終わるとルーレットが回せるようになります。';
+        $('doneText').textContent = isH ? '上のリンクを妻に送ってください。妻の入力が終わるとルーレットが回せるようになります。'
+                                        : '夫の画面にも反映されます。ルーレットを回しましょう！';
         $('editBtn').hidden = false;
       }
     } else {
       $('wishForm').hidden = false; $('doneBox').hidden = true;
-      $('submitBtn').textContent = submitted ? '🔒 修正して送信する' : '🔒 内緒で送信する';
+      $('submitBtn').textContent = submitted ? '🔒 修正して送信する' : (isH && !roomId ? '🔒 送信して妻用のリンクを作る' : '🔒 内緒で送信する');
     }
   }
 
@@ -859,20 +844,6 @@
     } catch (e) {}
   }
 
-  roleBtns.forEach(b => b.addEventListener('click', async () => {
-    const r = b.dataset.role;
-    if (myRole === r) return;
-    const dirty = rows().some(x => x.querySelector('.w-name').value.trim());
-    if (myRole && !status[myRole] && dirty && !confirm('入力中の内容は消えます。切り替えますか？')) return;
-    myRole = r; editing = false;
-    ls.set(`xmas-role:${roomId}`, r);
-    applyBudget(r);
-    resetRows();
-    $('formMsg').textContent = '';
-    renderForm();
-    await prefillOwn(r);
-  }));
-
   $('editBtn').addEventListener('click', async () => { editing = true; await prefillOwn(myRole); renderForm(); rows()[0]?.querySelector('.w-name').focus(); });
 
   $('wishForm').addEventListener('submit', async e => {
@@ -884,6 +855,15 @@
     if (bad) { msg.textContent = bad; return; }
     const btn = $('submitBtn'); btn.disabled = true;
     try {
+      if (!roomId) {
+        // 夫の最初の送信で部屋を作り、URLを発行
+        roomId = await rpc('xmas_create_room');
+        history.replaceState(null, '', `?r=${roomId}`);
+        ls.set('xmas-last-room', roomId);
+        ls.set(`xmas-role:${roomId}`, 'husband');
+        setupShare();
+        startPoll();
+      }
       const st = await rpc('xmas_submit', { p_room: roomId, p_role: myRole, p_items: items, p_token: ensureToken(myRole) });
       editing = false;
       applyStatus(st);
@@ -901,7 +881,6 @@
       $('roomView').hidden = true; $('homeView').hidden = false;
       $('homeView').querySelector('h2').textContent = '部屋が見つかりませんでした';
       $('homeView').querySelector('p').textContent = 'リンクが正しいか確認するか、新しく部屋を作ってください。';
-      $('createRoomBtn').addEventListener('click', () => { location.href = location.pathname; }, { once: true });
       stopPoll();
       return;
     }
@@ -910,7 +889,6 @@
       const el = $(id); el.classList.toggle('done', status[r]);
       el.querySelector('.st').textContent = status[r] ? '✅ 送信済み' : '⏳ 入力待ち';
     });
-    if (myRole && status[myRole] && !myToken(myRole)) { myRole = null; }
     renderForm();
     if (status.husband && status.wife && !revealed) reveal();
   }
@@ -937,12 +915,27 @@
   function stopPoll() { clearInterval(pollT); pollT = null; }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !revealed) refresh(); });
 
-  // restore my role on this device
-  const savedRole = ls.get(`xmas-role:${roomId}`);
-  if (savedRole === 'husband' || savedRole === 'wife') { myRole = savedRole; applyBudget(savedRole); }
+  // この端末の役を決める（送信済みトークンがあればその役、なければ夫が入力済みの部屋なら妻）
+  function setRole(r) { myRole = r; applyBudget(r); renumber(); renderForm(); }
   resetRows();
-  refresh().then(() => { if (myRole) prefillOwn(myRole); });
-  startPoll();
+  if (!roomId) {
+    setRole('husband');
+    const last = ls.get('xmas-last-room');
+    if (last && /^[a-z0-9]+$/.test(last)) {
+      const el = $('lastRoom'); el.hidden = false;
+      el.append('前に作った部屋があります → ');
+      el.appendChild(Object.assign(document.createElement('a'), { href: `?r=${last}`, textContent: '続きを開く' }));
+    }
+  } else {
+    setupShare();
+    const known = myToken('husband') ? 'husband' : myToken('wife') ? 'wife' : null;
+    if (known) setRole(known);
+    refresh().then(() => {
+      if (!myRole) setRole(status.husband ? 'wife' : 'husband');
+      else prefillOwn(myRole);
+    });
+    startPoll();
+  }
 
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); wheelList.forEach(w => w.resize()); }, 100); });
