@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Xmas プレゼントルーレット</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -17,126 +21,179 @@
     --red: #d62839;
     --red-dark: #a4161a;
     --gold: #f4c95d;
-    --green: #2d6a4f;
+    --ok: #74c69d;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   body {
-    min-height: 100vh;
+    min-height: 100svh;
     font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Maru Gothic ProN", sans-serif;
     color: var(--text);
     background: radial-gradient(ellipse at top, var(--bg2), var(--bg1) 70%) fixed;
     overflow-x: hidden;
   }
+  [hidden] { display: none !important; }
   #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  main { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-  header { text-align: center; margin-bottom: 20px; padding: 0 36px; }
-  .nw { white-space: nowrap; }
-  h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.6rem); font-weight: 800; letter-spacing: .02em; }
+  main {
+    position: relative; z-index: 1; max-width: 1100px; margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+  }
+  header { text-align: center; margin-bottom: 16px; padding: 0 40px; }
+  h1 { margin: 0; font-size: clamp(1.45rem, 5.5vw, 2.6rem); font-weight: 800; line-height: 1.3; }
   h1 .accent { color: var(--gold); }
-  header p { margin: 6px 0 0; color: var(--muted); font-size: .95rem; }
+  .nw { white-space: nowrap; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+  .mute-btn { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 5; }
 
-  .wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 760px) { .wheels { grid-template-columns: 1fr; } }
-
-  .wheel-card {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 20px;
-    padding: 16px;
-    backdrop-filter: blur(4px);
-    display: flex; flex-direction: column; align-items: center;
+  .card {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 20px;
+    padding: 18px 16px; backdrop-filter: blur(4px); margin-bottom: 16px;
   }
-  .wheel-title {
-    width: 100%; text-align: center; font: inherit; font-weight: 800; font-size: 1.2rem;
-    color: var(--text); background: transparent; border: 1px dashed transparent; border-radius: 10px;
-    padding: 6px 8px;
-  }
-  .wheel-title:hover, .wheel-title:focus { border-color: var(--card-border); outline: none; background: rgba(0,0,0,.15); }
+  .card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+  .card p { margin: 0 0 10px; color: var(--muted); font-size: .92rem; line-height: 1.6; }
+  .center { text-align: center; }
+  .narrow { max-width: 560px; margin-left: auto; margin-right: auto; }
 
-  .wheel-wrap { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 10px 0 6px; }
+  .btn {
+    font: inherit; font-weight: 800; border: none; cursor: pointer; border-radius: 999px;
+    padding: 12px 28px; font-size: 1.05rem; color: #fff; min-height: 46px;
+    background: linear-gradient(180deg, var(--red), var(--red-dark));
+    box-shadow: 0 4px 0 #6b0f12, 0 6px 14px rgba(0,0,0,.3);
+    transition: transform .08s, box-shadow .08s, opacity .2s;
+    touch-action: manipulation;
+  }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #6b0f12, 0 3px 8px rgba(0,0,0,.3); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.gold { background: linear-gradient(180deg, #f7d77f, #d9a530); color: #3b2a05; box-shadow: 0 4px 0 #8a6516, 0 6px 14px rgba(0,0,0,.3); }
+  .btn.small { padding: 8px 18px; font-size: .92rem; min-height: 38px; box-shadow: 0 3px 0 #6b0f12; }
+  .btn.ghost { background: rgba(255,255,255,.12); box-shadow: none; color: var(--text); }
+  .btn.ghost:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+  .btn.block { width: 100%; }
+
+  /* share */
+  .share-row { display: flex; gap: 8px; align-items: center; }
+  .share-url {
+    flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--card-border); background: rgba(0,0,0,.25); color: var(--text);
+  }
+
+  /* status */
+  .status-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status-pill {
+    border-radius: 14px; padding: 12px 10px; text-align: center; background: rgba(0,0,0,.2);
+    border: 2px solid transparent; font-weight: 700;
+  }
+  .status-pill .who { font-size: 1rem; }
+  .status-pill .st { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+  .status-pill.done { border-color: var(--ok); }
+  .status-pill.done .st { color: var(--ok); }
+
+  /* form */
+  .role-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .role-btn {
+    font: inherit; font-weight: 800; font-size: 1.05rem; padding: 14px 8px; border-radius: 14px; cursor: pointer;
+    border: 2px solid var(--card-border); background: rgba(0,0,0,.2); color: var(--text); min-height: 56px;
+  }
+  .role-btn small { display: block; font-weight: 500; font-size: .72rem; color: var(--muted); }
+  .role-btn[aria-pressed="true"] { border-color: var(--gold); background: rgba(244,201,93,.18); }
+  .role-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .budget-note { background: rgba(244,201,93,.12); border: 1px solid rgba(244,201,93,.35); border-radius: 12px; padding: 10px 12px; font-size: .88rem; line-height: 1.6; margin-bottom: 10px; }
+  .budget-note b { color: var(--gold); }
+  .wish-head, .wish-row { display: grid; grid-template-columns: 24px 1fr 32px; gap: 6px; align-items: center; }
+  .wish-head { font-size: .75rem; color: var(--muted); padding-bottom: 4px; }
+  .wish-row { padding: 4px 0; }
+  .w-del { width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer; background: rgba(255,255,255,.12); color: var(--text); font-size: .95rem; }
+  .w-del:active { background: var(--red); }
+  .add-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  #itemCount { font-size: .85rem; color: var(--muted); }
+  .w-num { color: var(--gold); font-weight: 800; text-align: center; font-size: .9rem; }
+  .wish-row input {
+    font: inherit; font-size: 16px; width: 100%; min-width: 0; padding: 10px; border-radius: 10px;
+    border: 2px solid transparent; background: rgba(255,255,255,.94); color: #1a1a1a;
+  }
+  .wish-row input:focus { outline: none; border-color: var(--gold); }
+  .wish-row input::placeholder { color: #b5b5b5; }
+  .wish-row input.invalid { border-color: var(--red); }
+  .form-msg { min-height: 1.4em; font-size: .88rem; margin: 8px 0; color: #ffb3b3; text-align: center; }
+  .done-box { text-align: center; padding: 6px 0; }
+  .done-box .big { font-size: 2.4rem; }
+
+  /* wheels */
+  .wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .wheel-card { display: flex; flex-direction: column; align-items: center; margin-bottom: 0; padding: 14px 12px; }
+  .wheel-title { font-weight: 800; font-size: 1.1rem; text-align: center; }
+  .wheel-sub { font-size: .78rem; color: var(--muted); }
+  .wheel-wrap { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 8px 0 4px; }
   .wheel-wrap canvas { width: 100%; height: 100%; display: block; }
   .pointer {
     position: absolute; top: -6px; left: 50%; width: 34px; height: 46px;
     transform: translateX(-50%) rotate(0deg); transform-origin: 50% 12px;
-    filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); z-index: 2;
-    transition: transform .06s ease-out;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.45)); z-index: 2; transition: transform .06s ease-out;
   }
   .pointer.kick { transform: translateX(-50%) rotate(-22deg); transition: none; }
   .hub {
     position: absolute; top: 50%; left: 50%; width: 18%; aspect-ratio: 1; transform: translate(-50%,-50%);
     border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6d6, var(--gold) 55%, #b8862b);
-    box-shadow: 0 2px 8px rgba(0,0,0,.4), inset 0 -2px 4px rgba(0,0,0,.2);
-    display: grid; place-items: center; font-size: clamp(1rem, 4vw, 1.7rem);
+    box-shadow: 0 2px 8px rgba(0,0,0,.4); display: grid; place-items: center; font-size: clamp(1rem, 4vw, 1.7rem);
   }
-
-  .result {
-    min-height: 2.6em; text-align: center; font-weight: 800; font-size: 1.15rem; color: var(--gold);
-    display: flex; align-items: center; justify-content: center; padding: 0 8px;
+  .lock {
+    position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; z-index: 3;
+    background: rgba(10,25,18,.55); text-align: center; padding: 22%; font-weight: 800; font-size: clamp(.85rem, 3.4vw, 1.05rem); line-height: 1.5;
   }
+  .lock .ic { font-size: 2em; display: block; }
+  .wheel-foot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 46px; width: 100%; }
+  .wheel-foot .result:empty { display: none; }
+  .result { font-weight: 800; font-size: 1.05rem; color: var(--gold); text-align: center; }
   .result.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
   @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
-  .btn {
-    font: inherit; font-weight: 800; border: none; cursor: pointer; border-radius: 999px;
-    padding: 12px 28px; font-size: 1.05rem; color: #fff;
-    background: linear-gradient(180deg, var(--red), var(--red-dark));
-    box-shadow: 0 4px 0 #6b0f12, 0 6px 14px rgba(0,0,0,.3);
-    transition: transform .08s, box-shadow .08s, opacity .2s;
-  }
-  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #6b0f12, 0 3px 8px rgba(0,0,0,.3); }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-  .btn.gold { background: linear-gradient(180deg, #f7d77f, #d9a530); color: #3b2a05; box-shadow: 0 4px 0 #8a6516, 0 6px 14px rgba(0,0,0,.3); }
-  .btn.small { padding: 8px 16px; font-size: .9rem; box-shadow: 0 3px 0 #6b0f12; }
-  .btn.ghost { background: rgba(255,255,255,.12); box-shadow: none; color: var(--text); }
-  .btn.ghost:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+  details.odds { width: 100%; margin-top: 8px; background: rgba(0,0,0,.18); border-radius: 12px; padding: 2px 12px; }
+  details.odds summary { cursor: pointer; padding: 10px 2px; font-weight: 700; color: var(--muted); font-size: .9rem; list-style: none; }
+  details.odds summary::-webkit-details-marker { display: none; }
+  details.odds summary::before { content: "▶ "; font-size: .75em; }
+  details.odds[open] summary::before { content: "▼ "; }
+  .odds-row { display: grid; grid-template-columns: 14px 1fr 56px; gap: 8px; align-items: center; padding: 5px 0; font-size: .9rem; border-top: 1px solid rgba(255,255,255,.07); }
+  .odds-row .sw { width: 14px; height: 14px; border-radius: 4px; }
+  .odds-row .pct { color: var(--gold); text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-  .both-row { display: flex; justify-content: center; margin: 22px 0 6px; }
-  .both-row .btn { font-size: 1.25rem; padding: 14px 40px; }
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 16px; }
+  .balance { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--muted); flex-wrap: wrap; justify-content: center; }
+  .seg { display: inline-flex; background: rgba(0,0,0,.25); border-radius: 999px; padding: 3px; }
+  .seg button { font: inherit; font-size: .85rem; font-weight: 700; border: none; background: none; color: var(--muted); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: #3b2a05; }
+  .spin-bar { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); }
+  .spin-bar .btn { font-size: 1.2rem; padding: 14px 36px; }
 
-  details.editor { width: 100%; margin-top: 12px; background: rgba(0,0,0,.18); border-radius: 14px; padding: 4px 12px; }
-  details.editor summary { cursor: pointer; padding: 10px 2px; font-weight: 700; color: var(--muted); list-style: none; }
-  details.editor summary::-webkit-details-marker { display: none; }
-  details.editor summary::before { content: "▶ "; font-size: .75em; }
-  details.editor[open] summary::before { content: "▼ "; }
+  footer { text-align: center; margin-top: 18px; font-size: .8rem; color: var(--muted); }
+  footer a { color: var(--muted); }
 
-  .seg-head, .seg-row { display: grid; grid-template-columns: 34px 1fr 64px 52px 34px; gap: 6px; align-items: center; }
-  .seg-head { font-size: .75rem; color: var(--muted); padding: 0 0 4px; }
-  .seg-row { padding: 4px 0; }
-  @media (max-width: 420px) {
-    .seg-head, .seg-row { grid-template-columns: 30px 1fr 50px 44px 30px; gap: 5px; }
-    .seg-row input[type=color], .seg-row .del { width: 30px; height: 30px; }
+  @media (max-width: 760px) {
+    .wheels { grid-template-columns: 1fr; gap: 12px; }
+    .wheel-wrap { width: clamp(240px, calc(50svh - 100px), 86vw); }
+    .wheel-card { padding: 12px 10px; }
+    .spin-bar { background: linear-gradient(transparent, rgba(15,42,29,.95) 35%); margin: 0 -16px; }
   }
-  .seg-row input[type=color] { width: 34px; height: 34px; border: none; padding: 0; background: none; cursor: pointer; border-radius: 8px; }
-  .seg-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-  .seg-row input[type=color]::-webkit-color-swatch { border: 2px solid rgba(255,255,255,.4); border-radius: 8px; }
-  .seg-row input[type=text], .seg-row input[type=number] {
-    font: inherit; width: 100%; min-width: 0; padding: 7px 8px; border-radius: 8px;
-    border: 1px solid var(--card-border); background: rgba(255,255,255,.92); color: #1a1a1a; font-size: 16px;
+  @media (max-width: 380px) {
+    .wish-head, .wish-row { grid-template-columns: 22px 1fr 30px; gap: 5px; }
+    .w-del { width: 30px; height: 30px; }
   }
-  .seg-row input[type=number] { text-align: right; }
-  .seg-row .pct { font-size: .8rem; color: var(--gold); text-align: right; font-variant-numeric: tabular-nums; }
-  .seg-row .del { width: 34px; height: 34px; border-radius: 8px; border: none; cursor: pointer; background: rgba(255,255,255,.12); color: var(--text); font-size: 1rem; }
-  .seg-row .del:hover { background: var(--red); }
-  .editor-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0 12px; }
-  .hint { font-size: .78rem; color: var(--muted); margin: 0 0 8px; }
 
   /* modal */
   .modal { position: fixed; inset: 0; display: none; place-items: center; z-index: 10; background: rgba(0,0,0,.55); padding: 16px; }
   .modal.show { display: grid; }
   .modal-box {
     background: linear-gradient(180deg, #fffaf0, #fbe9c9); color: #3b1d10; border-radius: 22px;
-    padding: 26px 22px 22px; max-width: 460px; width: 100%; text-align: center;
-    box-shadow: 0 20px 50px rgba(0,0,0,.5); border: 4px solid var(--gold);
-    animation: pop .5s cubic-bezier(.2,1.6,.4,1);
+    padding: 24px 20px 20px; max-width: 460px; width: 100%; text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,.5); border: 4px solid var(--gold); animation: pop .5s cubic-bezier(.2,1.6,.4,1);
   }
-  .modal-box h2 { margin: 0 0 14px; font-size: 1.4rem; }
+  .modal-box h2 { margin: 0 0 12px; font-size: 1.35rem; }
   .modal-item { background: #fff; border-radius: 14px; padding: 12px; margin: 10px 0; border: 2px solid #f0d9a8; }
   .modal-item .label { font-size: .85rem; color: #8a5a3c; }
   .modal-item .value { font-size: 1.5rem; font-weight: 800; color: var(--red-dark); word-break: break-word; }
+  .modal-item .sub { font-size: .85rem; color: #8a5a3c; }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 11; }
-
-  .mute-btn { position: absolute; top: 12px; right: 12px; z-index: 5; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .9rem; z-index: 12; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
@@ -147,13 +204,67 @@
 <main>
   <header>
     <h1><span class="nw">🎄 Xmas <span class="accent">プレゼント</span></span> <span class="nw">ルーレット 🎁</span></h1>
-    <p>タイトル・項目・確率はタップして自由に編集できます</p>
+    <p>ふたりが内緒で欲しいものを入力 → そろったらルーレット！</p>
   </header>
 
-  <section class="wheels" id="wheels"></section>
+  <!-- 1. ルーム未作成 -->
+  <section id="homeView" class="card narrow center" hidden>
+    <h2>はじめに「ふたりの部屋」を作ります</h2>
+    <p>部屋を作ると専用のリンクができます。<br>そのリンクを相手に送って、それぞれのスマホで欲しいものを入力してください。</p>
+    <button class="btn gold" id="createRoomBtn">🎄 ふたりの部屋を作る</button>
+    <div class="form-msg" id="homeMsg"></div>
+  </section>
 
-  <div class="both-row">
-    <button class="btn gold" id="spinBoth">🎅 ふたり同時にまわす！</button>
+  <!-- 2. ルーム -->
+  <div id="roomView" hidden>
+    <section class="card narrow" id="shareCard">
+      <h2>💌 このリンクを相手に送ってください</h2>
+      <div class="share-row">
+        <input class="share-url" id="shareUrl" readonly aria-label="共有リンク">
+        <button class="btn small" id="shareBtn">送る</button>
+      </div>
+    </section>
+
+    <section class="card narrow">
+      <h2>📮 入力状況</h2>
+      <div class="status-row">
+        <div class="status-pill" id="stHusband"><div class="who">🎅 夫</div><div class="st">まだ</div></div>
+        <div class="status-pill" id="stWife"><div class="who">🤶 妻</div><div class="st">まだ</div></div>
+      </div>
+    </section>
+
+    <section class="card narrow" id="formCard">
+      <h2>🎁 欲しいものを内緒で入力</h2>
+      <p>あなたはどっち？ 入力内容はふたりとも送信するまで相手には見えません。</p>
+      <div class="role-pick" role="group" aria-label="役割の選択">
+        <button class="role-btn" data-role="husband" aria-pressed="false">🎅 夫<small></small></button>
+        <button class="role-btn" data-role="wife" aria-pressed="false">🤶 妻<small></small></button>
+      </div>
+
+      <form id="wishForm" hidden novalidate>
+        <div class="budget-note" id="budgetNote"></div>
+        <div class="wish-head"><span></span><span>欲しいもの</span><span></span></div>
+        <div id="wishRows"></div>
+        <div class="add-row"><button type="button" class="btn small ghost" id="addRowBtn">＋ 項目を追加</button><span id="itemCount"></span></div>
+        <div class="form-msg" id="formMsg"></div>
+        <button class="btn gold block" type="submit" id="submitBtn">🔒 内緒で送信する</button>
+      </form>
+
+      <div id="doneBox" class="done-box" hidden>
+        <div class="big">✅</div>
+        <h2 id="doneTitle">送信しました！</h2>
+        <p id="doneText">相手の入力が終わるとルーレットが回せるようになります。</p>
+        <button class="btn small ghost" id="editBtn">内容を修正する</button>
+      </div>
+    </section>
+
+    <section class="wheels" id="wheels"></section>
+
+    <div class="spin-bar" id="spinBar" hidden>
+      <button class="btn gold" id="spinBoth" disabled>🎅 ふたり同時にまわす！</button>
+    </div>
+
+    <footer><a href="./" id="newRoomLink">別の部屋を新しく作る</a></footer>
   </div>
 </main>
 
@@ -161,13 +272,15 @@
   <div class="modal-box">
     <h2>🎉 決まりました！ 🎉</h2>
     <div id="modalItems"></div>
-    <button class="btn" id="modalClose" style="margin-top:10px">OK</button>
+    <button class="btn" id="modalClose" style="margin-top:8px">OK</button>
   </div>
 </div>
+<div class="toast" id="toast"></div>
 
 <template id="wheelTpl">
-  <article class="wheel-card">
-    <input class="wheel-title" type="text" maxlength="30" aria-label="ルーレットのタイトル">
+  <article class="card wheel-card">
+    <div class="wheel-title"></div>
+    <div class="wheel-sub"></div>
     <div class="wheel-wrap">
       <svg class="pointer" viewBox="0 0 34 46" aria-hidden="true">
         <circle cx="17" cy="12" r="10" fill="#f4c95d" stroke="#8a6516" stroke-width="2"/>
@@ -176,113 +289,118 @@
       </svg>
       <canvas></canvas>
       <div class="hub">🎁</div>
+      <div class="lock"><div><span class="ic">🔒</span>ふたりの入力が<br>そろうと回せます</div></div>
     </div>
-    <div class="result" aria-live="polite"></div>
-    <button class="btn spin-btn">まわす</button>
-    <details class="editor">
-      <summary>マスを編集する</summary>
-      <p class="hint">「重み」が大きいほど当たりやすくなります（マスの大きさにも反映）</p>
-      <div class="seg-head"><span>色</span><span>項目</span><span>重み</span><span style="text-align:right">確率</span><span></span></div>
-      <div class="seg-list"></div>
-      <div class="editor-actions">
-        <button class="btn small add-btn">＋ マスを追加</button>
-        <button class="btn small ghost even-btn">確率を均等にする</button>
-        <button class="btn small ghost reset-btn">初期値に戻す</button>
-      </div>
+    <div class="wheel-foot">
+      <div class="result" aria-live="polite"></div>
+      <button class="btn small spin-btn" disabled>まわす</button>
+    </div>
+    <details class="odds" hidden>
+      <summary>当たる確率を見る</summary>
+      <div class="odds-list"></div>
     </details>
   </article>
 </template>
 
 <script>
 (() => {
-  const STORAGE_KEY = 'xmas-roulette-v1';
-  const PALETTE = ['#d62839', '#2d6a4f', '#f4c95d', '#3a86ff', '#e85d75', '#52b788', '#9d4edd', '#f77f00', '#1d3557', '#ffafcc'];
+  // ---------- config ----------
+  const SUPABASE_URL = 'https://yersngfghxiocmruycsn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_6a7Z7mieMOuECh_CUZt50A_82Ax4res';
+  const PALETTE = ['#d62839', '#2d6a4f', '#f4c95d', '#3a86ff', '#e85d75', '#52b788', '#9d4edd', '#f77f00'];
+  const ROLE_LABEL = { husband: '🎅 夫', wife: '🤶 妻' };
+  const TAU = Math.PI * 2;
+  const ERR = {
+    room_not_found: '部屋が見つかりません。リンクを確認してください',
+    role_taken: 'この役はすでに別のスマホから送信されています',
+    locked: 'ふたりとも送信済みのため、もう変更できません',
+    item_count: '欲しいものは2〜100個で入力してください',
+    bad_items: '入力内容を確認してください',
+    bad_name: '欲しいものの名前は1〜30文字で入力してください',
+    not_ready: 'まだふたりの入力がそろっていません',
+  };
 
-  const DEFAULTS = [
-    {
-      title: '🎅 夫 → 妻 へのプレゼント',
-      segments: [
-        { text: 'コスメ', weight: 3, color: '#d62839' },
-        { text: 'アクセサリー', weight: 2, color: '#2d6a4f' },
-        { text: 'バッグ', weight: 1, color: '#f4c95d' },
-        { text: '花束＋手紙', weight: 2, color: '#3a86ff' },
-        { text: 'ディナー招待', weight: 2, color: '#e85d75' },
-        { text: '好きな物1つ', weight: 1, color: '#52b788' },
-      ],
-    },
-    {
-      title: '🤶 妻 → 夫 へのプレゼント',
-      segments: [
-        { text: '財布', weight: 2, color: '#1d3557' },
-        { text: '時計', weight: 1, color: '#f4c95d' },
-        { text: 'ガジェット', weight: 2, color: '#9d4edd' },
-        { text: 'お酒', weight: 3, color: '#d62839' },
-        { text: '服・小物', weight: 2, color: '#2d6a4f' },
-        { text: '体験ギフト', weight: 1, color: '#f77f00' },
-      ],
-    },
-  ];
+  // ---------- storage helpers ----------
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
 
-  // ---------- storage ----------
-  function load() {
+  // ---------- api ----------
+  async function rpc(fn, args = {}) {
+    let res;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
-        if (Array.isArray(data.wheels) && data.wheels.length === 2) return data;
-      }
-    } catch (e) {}
-    return { wheels: structuredClone(DEFAULTS), muted: false };
+      res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args),
+      });
+    } catch (e) {
+      throw new Error('通信できませんでした。電波の良いところでもう一度お試しください');
+    }
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const code = body && body.message;
+      throw new Error(ERR[code] || 'エラーが発生しました（' + (code || res.status) + '）');
+    }
+    return body;
   }
-  function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+
+  // ---------- ui helpers ----------
+  const $ = id => document.getElementById(id);
+  let toastT;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
   }
-  const state = load();
+  const yen = n => Number(n).toLocaleString('ja-JP') + '円';
 
   // ---------- audio ----------
+  let muted = ls.get('xmas-muted') === '1';
   let actx = null;
   function audio() {
-    if (!actx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) actx = new AC();
-    }
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
     if (actx && actx.state === 'suspended') actx.resume();
     return actx;
   }
   function tick(pitch = 1) {
-    if (state.muted) return;
+    if (muted) return;
     const ctx = audio(); if (!ctx) return;
-    const t = ctx.currentTime;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'triangle';
     o.frequency.setValueAtTime(1500 * pitch, t);
     o.frequency.exponentialRampToValueAtTime(600 * pitch, t + 0.04);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.35, t + 0.003);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    o.connect(g).connect(ctx.destination);
-    o.start(t); o.stop(t + 0.06);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.06);
   }
   function fanfare() {
-    if (state.muted) return;
+    if (muted) return;
     const ctx = audio(); if (!ctx) return;
-    const notes = [784, 988, 1175, 1568]; // G5 B5 D6 G6
-    notes.forEach((f, i) => {
-      const t = ctx.currentTime + i * 0.1;
-      const o = ctx.createOscillator(); const g = ctx.createGain();
+    [784, 988, 1175, 1568].forEach((f, i, a) => {
+      const t = ctx.currentTime + i * 0.1, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (i === notes.length - 1 ? 0.9 : 0.25));
-      o.connect(g).connect(ctx.destination);
-      o.start(t); o.stop(t + 1);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (i === a.length - 1 ? 0.9 : 0.25));
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 1);
     });
+  }
+  const muteBtn = $('muteBtn');
+  const syncMute = () => { muteBtn.textContent = muted ? '🔇' : '🔊'; };
+  syncMute();
+  muteBtn.addEventListener('click', () => { muted = !muted; ls.set('xmas-muted', muted ? '1' : '0'); syncMute(); });
+
+  // ---------- 予算と確率 ----------
+  // 確率は「確率ルーレット」でランダムに決める（偏りが大きく出るよう累乗で歪ませる）
+  function randomOdds(n) {
+    const raw = Array.from({ length: n }, () => Math.pow(Math.random(), 2.5) + 0.03);
+    const sum = raw.reduce((a, b) => a + b, 0);
+    return raw.map(x => x / sum);
   }
 
   // ---------- wheel ----------
-  const TAU = Math.PI * 2;
-
   function textColorFor(hex) {
     const h = hex.replace('#', '');
     const r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
@@ -290,113 +408,110 @@
   }
 
   class Wheel {
-    constructor(index, root) {
-      this.index = index;
-      this.data = state.wheels[index];
-      this.rotation = 0;           // radians, clockwise
-      this.spinning = false;
+    constructor(role, root, title, sub, pitch) {
+      this.role = role;
       this.root = root;
+      this.rotation = 0;
+      this.spinning = false;
+      this.locked = true;
+      this.segments = [];
+      this.pitch = pitch;
       this.canvas = root.querySelector('canvas');
       this.ctx = this.canvas.getContext('2d');
       this.pointer = root.querySelector('.pointer');
       this.resultEl = root.querySelector('.result');
       this.spinBtn = root.querySelector('.spin-btn');
-      this.titleEl = root.querySelector('.wheel-title');
-      this.listEl = root.querySelector('.seg-list');
-      this.pitch = index === 0 ? 1 : 0.8;
-
-      this.titleEl.value = this.data.title;
-      this.titleEl.addEventListener('input', () => { this.data.title = this.titleEl.value; save(); });
-      this.spinBtn.addEventListener('click', () => { this.spin(); });
-      root.querySelector('.add-btn').addEventListener('click', () => {
-        const used = new Set(this.data.segments.map(s => s.color));
-        const color = PALETTE.find(c => !used.has(c)) || PALETTE[this.data.segments.length % PALETTE.length];
-        this.data.segments.push({ text: '新しい項目', weight: 1, color });
-        this.changed(true);
-        const inputs = this.listEl.querySelectorAll('input[type=text]');
-        inputs[inputs.length - 1]?.select();
+      this.lockEl = root.querySelector('.lock');
+      this.oddsEl = root.querySelector('.odds');
+      root.querySelector('.wheel-title').textContent = title;
+      root.querySelector('.wheel-sub').textContent = sub;
+      this.phase = 'locked'; // locked → needOdds →(①確率)→ ready →(②まわす)→ done → ...
+      this.spinBtn.addEventListener('click', async () => {
+        if (this.phase === 'ready') { const r = await this.spin(); if (r) showResult([r]); }
+        else await this.decideOdds();
       });
-      root.querySelector('.even-btn').addEventListener('click', () => {
-        this.data.segments.forEach(s => s.weight = 1);
-        this.changed(true);
-      });
-      root.querySelector('.reset-btn').addEventListener('click', () => {
-        if (!confirm('このルーレットを初期値に戻しますか？')) return;
-        state.wheels[this.index] = structuredClone(DEFAULTS[this.index]);
-        this.data = state.wheels[this.index];
-        this.titleEl.value = this.data.title;
-        this.changed(true);
-      });
-
-      this.renderEditor();
-      this.resize();
     }
 
-    segmentsValid() {
-      return this.data.segments.filter(s => s.weight > 0);
+    setItems(items) {
+      this.items = items;
+      this.locked = !items;
+      this.odds = null;
+      this.phase = items ? 'needOdds' : 'locked';
+      this.lockEl.hidden = !this.locked;
+      this.oddsEl.hidden = this.locked;
+      this.recalc();
     }
 
-    // returns [{seg, start, end}] in wheel-frame angles (clockwise from top)
+    recalc() {
+      if (this.locked) {
+        this.segments = Array.from({ length: 6 }, (_, i) => ({ text: '？', weight: 1, color: i % 2 ? '#4a5a52' : '#5f7068' }));
+      } else {
+        this.segments = this.items.map((it, i) => ({ text: it.name, weight: this.odds ? this.odds[i] : 1, color: PALETTE[i % PALETTE.length] }));
+        this.renderOdds();
+      }
+      this.updateBtn();
+      this.draw();
+    }
+
+    renderOdds() {
+      const total = this.segments.reduce((a, s) => a + s.weight, 0);
+      const list = this.root.querySelector('.odds-list');
+      list.innerHTML = '';
+      this.segments.forEach(s => {
+        const row = document.createElement('div'); row.className = 'odds-row';
+        const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = s.color;
+        const nm = document.createElement('span'); nm.textContent = s.text;
+        const pc = document.createElement('span'); pc.className = 'pct'; pc.textContent = this.odds ? (Math.round(s.weight / total * 1000) / 10) + '%' : '？';
+        row.append(sw, nm, pc); list.appendChild(row);
+      });
+    }
+
+    updateBtn() {
+      this.spinBtn.disabled = this.locked || this.spinning;
+      this.spinBtn.textContent = this.phase === 'ready' ? '② まわす！' : this.phase === 'done' ? '① 確率から決め直す' : '① 確率を決める';
+    }
+
+    // ① 確率ルーレット: マスの大きさがランダムに切り替わり、だんだん遅くなって止まる
+    decideOdds() {
+      if (this.locked || this.spinning) return Promise.resolve(false);
+      audio();
+      this.spinning = true; this.updateBtn(); updateSpinBoth();
+      this.resultEl.textContent = '🎲 確率を決めています…'; this.resultEl.classList.remove('pop');
+      this.oddsEl.open = false;
+      const n = this.items.length;
+      const duration = 3200 + Math.random() * 800;
+      const start = performance.now();
+      let next = 0, lastLight = 0;
+      return new Promise(resolve => {
+        const frame = now => {
+          const t = Math.min(1, (now - start) / duration);
+          if (now >= next || t >= 1) {
+            this.odds = randomOdds(n);
+            this.recalc();
+            tick(this.pitch * 1.3); this.kickPointer();
+            next = now + 40 + 430 * Math.pow(t, 2.2); // 「トゥルル…」→「タッ…タッ…」
+          }
+          if (now - lastLight > 120) { this.lightPhase = this.lightPhase ? 0 : 1; lastLight = now; this.draw(); }
+          if (t < 1) { requestAnimationFrame(frame); return; }
+          this.spinning = false; this.phase = 'ready';
+          this.recalc(); updateSpinBoth();
+          const best = this.segments.reduce((a, s) => s.weight > a.weight ? s : a);
+          this.resultEl.textContent = `📊 確率決定！ 一番は「${best.text}」${Math.round(best.weight * 1000) / 10}%`;
+          void this.resultEl.offsetWidth; this.resultEl.classList.add('pop');
+          if (n <= 8) this.oddsEl.open = true;
+          resolve(true);
+        };
+        requestAnimationFrame(frame);
+      });
+    }
+
     layout() {
-      const segs = this.segmentsValid();
-      const total = segs.reduce((a, s) => a + s.weight, 0);
+      const total = this.segments.reduce((a, s) => a + s.weight, 0);
       let acc = 0;
-      return segs.map(s => {
-        const start = acc / total * TAU;
-        acc += s.weight;
+      return this.segments.map(s => {
+        const start = acc / total * TAU; acc += s.weight;
         return { seg: s, start, end: acc / total * TAU };
       });
-    }
-
-    changed(rebuildEditor) {
-      save();
-      if (rebuildEditor) this.renderEditor(); else this.updatePercents();
-      this.draw();
-      updateBothBtn();
-    }
-
-    renderEditor() {
-      this.listEl.innerHTML = '';
-      this.data.segments.forEach((s, i) => {
-        const row = document.createElement('div');
-        row.className = 'seg-row';
-        row.innerHTML = `
-          <input type="color" aria-label="色">
-          <input type="text" maxlength="20" aria-label="項目名">
-          <input type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="重み">
-          <span class="pct"></span>
-          <button class="del" aria-label="削除">✕</button>`;
-        const [color, text, weight] = row.querySelectorAll('input');
-        color.value = s.color; text.value = s.text; weight.value = s.weight;
-        color.addEventListener('input', () => { s.color = color.value; this.changed(false); });
-        text.addEventListener('input', () => { s.text = text.value; this.changed(false); });
-        weight.addEventListener('input', () => {
-          let v = parseFloat(weight.value);
-          if (!isFinite(v) || v < 0) v = 0;
-          if (v > 100) v = 100;
-          s.weight = v;
-          this.changed(false);
-        });
-        weight.addEventListener('blur', () => { weight.value = s.weight; });
-        row.querySelector('.del').addEventListener('click', () => {
-          if (this.data.segments.length <= 2) { alert('マスは2つ以上必要です'); return; }
-          this.data.segments.splice(i, 1);
-          this.changed(true);
-        });
-        this.listEl.appendChild(row);
-      });
-      this.updatePercents();
-    }
-
-    updatePercents() {
-      const total = this.segmentsValid().reduce((a, s) => a + s.weight, 0);
-      this.listEl.querySelectorAll('.seg-row').forEach((row, i) => {
-        const s = this.data.segments[i];
-        const pct = total > 0 && s.weight > 0 ? (s.weight / total * 100) : 0;
-        row.querySelector('.pct').textContent = (Math.round(pct * 10) / 10) + '%';
-      });
-      const ok = this.segmentsValid().length >= 1;
-      this.spinBtn.disabled = this.spinning || !ok;
     }
 
     resize() {
@@ -414,8 +529,6 @@
       if (!S) return;
       const c = S / 2, R = S / 2 - 8;
       ctx.clearRect(0, 0, S, S);
-
-      // outer rim
       ctx.save();
       ctx.beginPath(); ctx.arc(c, c, R + 6, 0, TAU);
       const rim = ctx.createRadialGradient(c, c, R - 4, c, c, R + 8);
@@ -423,44 +536,31 @@
       ctx.fillStyle = rim; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.fill();
       ctx.restore();
 
-      const lay = this.layout();
       ctx.save();
       ctx.translate(c, c);
       ctx.rotate(this.rotation);
-      // canvas angle 0 = +x (3 o'clock); our 0 = top => offset -90deg
       const off = -Math.PI / 2;
-      if (lay.length === 0) {
-        ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = '#555'; ctx.fill();
-      }
-      lay.forEach(({ seg, start, end }) => {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, R, start + off, end + off);
-        ctx.closePath();
+      this.layout().forEach(({ seg, start, end }) => {
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, start + off, end + off); ctx.closePath();
         ctx.fillStyle = seg.color; ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.stroke();
-
-        // label
-        const mid = (start + end) / 2 + off;
-        const span = end - start;
+        const mid = (start + end) / 2 + off, span = end - start;
         ctx.save();
         ctx.rotate(mid);
         ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.fillStyle = textColorFor(seg.color);
-        const maxW = R * 0.68;
-        const arcH = Math.max(8, Math.min(span * R * 0.55, R * 0.14));
-        let fs = Math.min(arcH, S * 0.055);
+        const maxW = R * 0.66;
+        let fs = Math.min(Math.max(8, Math.min(span * R * 0.55, R * 0.15)), S * 0.06);
         const label = seg.text || '';
         ctx.font = `800 ${fs}px "M PLUS Rounded 1c", sans-serif`;
-        let w = ctx.measureText(label).width;
+        const w = ctx.measureText(label).width;
         if (w > maxW) { fs = Math.max(7, fs * maxW / w); ctx.font = `800 ${fs}px "M PLUS Rounded 1c", sans-serif`; }
         ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 2;
-        ctx.fillText(label, R - 14, 0);
+        ctx.fillText(label, R - 12, 0);
         ctx.restore();
       });
       ctx.restore();
 
-      // rim lights
       const n = 24;
       for (let i = 0; i < n; i++) {
         const a = i / n * TAU;
@@ -493,18 +593,13 @@
     }
 
     spin() {
-      if (this.spinning || this.segmentsValid().length === 0) return Promise.resolve(null);
+      if (this.spinning || this.locked || this.phase !== 'ready') return Promise.resolve(null);
       audio();
-      this.spinning = true;
-      this.spinBtn.disabled = true;
-      this.root.querySelector('details').open = false;
-      this.resultEl.textContent = '';
-      this.resultEl.classList.remove('pop');
-      updateBothBtn();
+      this.spinning = true; this.updateBtn(); updateSpinBoth();
+      this.resultEl.textContent = ''; this.resultEl.classList.remove('pop');
 
       const target = this.pickWeighted();
       const span = target.end - target.start;
-      // land somewhere inside the target slice, away from the edges
       const landAt = target.start + span * (0.15 + Math.random() * 0.7);
       const r0 = this.rotation;
       const turns = 6 + Math.floor(Math.random() * 3);
@@ -512,10 +607,8 @@
       const r1 = r0 + turns * TAU + need;
       const duration = 5200 + Math.random() * 1600;
       const start = performance.now();
-      // ease-out quint: fast "trrrrr" then slow "ta...ta...ta"
-      const ease = t => 1 - Math.pow(1 - t, 5);
-      let lastIdx = this.indexAt(r0);
-      let lastLight = 0;
+      const ease = t => 1 - Math.pow(1 - t, 5); // 速く回って「タッ…タッ…」と止まる
+      let lastIdx = this.indexAt(r0), lastLight = 0;
 
       return new Promise(resolve => {
         const frame = now => {
@@ -527,85 +620,40 @@
           this.draw();
           if (t < 1) { requestAnimationFrame(frame); return; }
           this.rotation = r1 % TAU;
-          this.spinning = false;
-          this.spinBtn.disabled = false;
-          const winner = target.seg.text || '(無題)';
-          this.resultEl.textContent = '🎁 ' + winner;
-          void this.resultEl.offsetWidth;
-          this.resultEl.classList.add('pop');
-          updateBothBtn();
-          resolve(winner);
+          this.spinning = false; this.phase = 'done'; this.updateBtn(); updateSpinBoth();
+          this.resultEl.textContent = '🎁 ' + target.seg.text;
+          void this.resultEl.offsetWidth; this.resultEl.classList.add('pop');
+          resolve({ label: this.root.querySelector('.wheel-title').textContent, value: target.seg.text });
         };
         requestAnimationFrame(frame);
       });
     }
   }
 
-  // ---------- build ----------
-  const wheelsEl = document.getElementById('wheels');
-  const tpl = document.getElementById('wheelTpl');
-  const wheels = state.wheels.map((_, i) => {
-    const node = tpl.content.firstElementChild.cloneNode(true);
-    wheelsEl.appendChild(node);
-    return new Wheel(i, node);
-  });
-
-  const spinBothBtn = document.getElementById('spinBoth');
-  function updateBothBtn() {
-    if (!spinBothBtn) return;
-    spinBothBtn.disabled = wheels.some(w => w.spinning || w.segmentsValid().length === 0);
-  }
-  updateBothBtn();
-
-  // wrap spin for single-button result display
-  wheels.forEach(w => {
-    const orig = w.spin.bind(w);
-    w.spin = (opts = {}) => {
-      const p = orig();
-      if (!opts.silent) p.then(res => { if (res != null) showResult([{ label: w.data.title, value: res }]); });
-      return p;
-    };
-  });
-
-  spinBothBtn.addEventListener('click', async () => {
-    const results = await Promise.all(wheels.map(w => w.spin({ silent: true })));
-    if (results.some(r => r == null)) return;
-    showResult(wheels.map((w, i) => ({ label: w.data.title, value: results[i] })));
-  });
-
   // ---------- result modal & confetti ----------
-  const modal = document.getElementById('modal');
-  const modalItems = document.getElementById('modalItems');
+  const modal = $('modal');
   function showResult(items) {
-    modalItems.innerHTML = '';
+    const box = $('modalItems'); box.innerHTML = '';
     items.forEach(it => {
-      const d = document.createElement('div');
-      d.className = 'modal-item';
+      const d = document.createElement('div'); d.className = 'modal-item';
       const l = document.createElement('div'); l.className = 'label'; l.textContent = it.label;
       const v = document.createElement('div'); v.className = 'value'; v.textContent = it.value;
-      d.append(l, v); modalItems.appendChild(d);
+      d.append(l, v); box.appendChild(d);
     });
     modal.classList.add('show');
-    fanfare();
-    confetti();
+    fanfare(); confetti();
   }
-  document.getElementById('modalClose').addEventListener('click', () => modal.classList.remove('show'));
+  $('modalClose').addEventListener('click', () => modal.classList.remove('show'));
   modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
 
-  const cf = document.getElementById('confetti');
-  const cfx = cf.getContext('2d');
+  const cf = $('confetti'), cfx = cf.getContext('2d');
+  const snow = $('snow'), sx = snow.getContext('2d');
   let pieces = [], cfRunning = false;
   function sizeFx() { cf.width = innerWidth; cf.height = innerHeight; snow.width = innerWidth; snow.height = innerHeight; }
   function confetti() {
     const colors = ['#d62839', '#f4c95d', '#2d6a4f', '#ffffff', '#3a86ff', '#e85d75'];
     for (let i = 0; i < 160; i++) {
-      pieces.push({
-        x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * 0.45,
-        vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4,
-        r: Math.random() * TAU, vr: (Math.random() - .5) * .3,
-        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
-        c: colors[(Math.random() * colors.length) | 0], life: 0,
-      });
+      pieces.push({ x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * 0.45, vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4, r: Math.random() * TAU, vr: (Math.random() - .5) * .3, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, c: colors[(Math.random() * colors.length) | 0], life: 0 });
     }
     if (!cfRunning) { cfRunning = true; requestAnimationFrame(cfLoop); }
   }
@@ -620,15 +668,10 @@
     pieces = pieces.filter(p => p.y < cf.height + 40);
     if (pieces.length) requestAnimationFrame(cfLoop); else { cfRunning = false; cfx.clearRect(0, 0, cf.width, cf.height); }
   }
-
-  // ---------- snow ----------
-  const snow = document.getElementById('snow');
-  const sx = snow.getContext('2d');
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .2 + Math.random() * .6, d: Math.random() * TAU }));
+  const flakes = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .2 + Math.random() * .6, d: Math.random() * TAU }));
   function snowLoop() {
     sx.clearRect(0, 0, snow.width, snow.height);
-    sx.fillStyle = 'rgba(255,255,255,.75)';
+    sx.fillStyle = 'rgba(255,255,255,.7)';
     flakes.forEach(f => {
       f.y += f.s / snow.height * 2; f.d += 0.01;
       if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
@@ -637,19 +680,274 @@
     requestAnimationFrame(snowLoop);
   }
   sizeFx();
-  if (!reduceMotion) requestAnimationFrame(snowLoop);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(snowLoop);
 
-  // ---------- misc ----------
-  const muteBtn = document.getElementById('muteBtn');
-  const syncMute = () => { muteBtn.textContent = state.muted ? '🔇' : '🔊'; };
-  syncMute();
-  muteBtn.addEventListener('click', () => { state.muted = !state.muted; save(); syncMute(); });
+  // ---------- app state ----------
+  const params = new URLSearchParams(location.search);
+  const roomId = (params.get('r') || '').replace(/[^a-z0-9]/g, '');
+  let status = { husband: false, wife: false };
+  let myRole = null;
+  let revealed = false;
+  let pollT = null;
+  let editing = false;
+
+  const tokenKey = role => `xmas-token:${roomId}:${role}`;
+  const myToken = role => ls.get(tokenKey(role));
+  function ensureToken(role) {
+    let t = myToken(role);
+    if (!t) {
+      t = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
+      ls.set(tokenKey(role), t);
+    }
+    return t;
+  }
+
+  // ---------- home ----------
+  if (!roomId) {
+    $('homeView').hidden = false;
+    $('createRoomBtn').addEventListener('click', async () => {
+      const btn = $('createRoomBtn');
+      btn.disabled = true; $('homeMsg').textContent = '';
+      try {
+        const id = await rpc('xmas_create_room');
+        location.href = `?r=${encodeURIComponent(id)}`;
+      } catch (e) {
+        $('homeMsg').textContent = e.message; btn.disabled = false;
+      }
+    });
+    return;
+  }
+
+  // ---------- room ----------
+  $('roomView').hidden = false;
+  const shareLink = `${location.origin}${location.pathname}?r=${roomId}`;
+  $('shareUrl').value = shareLink;
+  $('shareBtn').addEventListener('click', async () => {
+    const text = 'クリスマスプレゼントのルーレット🎄 欲しいものを内緒で入力してね！';
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Xmas プレゼントルーレット', text, url: shareLink }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(shareLink); toast('リンクをコピーしました'); }
+    catch (e) { $('shareUrl').select(); toast('リンクを長押ししてコピーしてください'); }
+  });
+  $('shareUrl').addEventListener('focus', e => e.target.select());
+
+  // wheels
+  const wheelsEl = $('wheels'), tpl = $('wheelTpl');
+  function mkWheel(role, title, sub, pitch) {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    wheelsEl.appendChild(node);
+    return new Wheel(role, node, title, sub, pitch);
+  }
+  const wheels = {
+    husband: mkWheel('husband', '🎅 夫へのプレゼント', '夫の欲しいもの（妻が用意）', 1),
+    wife: mkWheel('wife', '🤶 妻へのプレゼント', '妻の欲しいもの（夫が用意）', 0.8),
+  };
+  const wheelList = [wheels.husband, wheels.wife];
+  wheelList.forEach(w => { w.setItems(null); w.resize(); });
+
+  const spinBothBtn = $('spinBoth');
+  const bothReady = () => wheelList.every(w => w.phase === 'ready');
+  function updateSpinBoth() {
+    spinBothBtn.disabled = !revealed || wheelList.some(w => w.spinning);
+    spinBothBtn.textContent = bothReady() ? '🎅 ② ふたり同時にまわす！' : '🎲 ① ふたりの確率を決める';
+  }
+  spinBothBtn.addEventListener('click', async () => {
+    if (bothReady()) {
+      const results = await Promise.all(wheelList.map(w => w.spin()));
+      if (results.every(Boolean)) showResult(results);
+    } else {
+      await Promise.all(wheelList.filter(w => w.phase !== 'ready').map(w => w.decideOdds()));
+    }
+  });
+
+  // form: 欲しいものだけを自由に入力（2〜100個）
+  const rowsEl = $('wishRows');
+  const MIN_ITEMS = 2, MAX_ITEMS = 100;
+  const EXAMPLES = {
+    husband: ['腕時計', 'ワイヤレスイヤホン', 'スニーカー', 'ちょっといいお酒'],
+    wife: ['ネックレス', 'コスメセット', 'ルームウェア', 'ハンドクリーム'],
+  };
+  const rows = () => [...rowsEl.querySelectorAll('.wish-row')];
+
+  function addRow(name = '', focus = false) {
+    if (rows().length >= MAX_ITEMS) { toast(`最大${MAX_ITEMS}個までです`); return; }
+    const row = document.createElement('div'); row.className = 'wish-row';
+    row.innerHTML = `<span class="w-num"></span>
+      <input type="text" class="w-name" maxlength="30" autocomplete="off" enterkeyhint="next" aria-label="欲しいもの">
+      <button type="button" class="w-del" aria-label="この項目を削除">✕</button>`;
+    const n = row.querySelector('.w-name');
+    n.value = name;
+    n.addEventListener('input', () => n.classList.remove('invalid'));
+    n.addEventListener('keydown', e => {
+      // Enter で次の行へ（最後の行なら行を追加）
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        const next = row.nextElementSibling;
+        if (next) next.querySelector('.w-name').focus(); else addRow('', true);
+      }
+    });
+    row.querySelector('.w-del').addEventListener('click', () => {
+      if (rows().length <= MIN_ITEMS) { toast(`最低${MIN_ITEMS}個は必要です`); return; }
+      row.remove(); renumber();
+    });
+    rowsEl.appendChild(row);
+    renumber();
+    if (focus) n.focus();
+  }
+  function renumber() {
+    const ex = EXAMPLES[myRole || 'husband'];
+    rows().forEach((r, i) => {
+      r.querySelector('.w-num').textContent = i + 1;
+      r.querySelector('.w-name').placeholder = i < ex.length ? `例）${ex[i]}` : '欲しいもの';
+    });
+    $('itemCount').textContent = `${rows().length}個`;
+    $('addRowBtn').disabled = rows().length >= MAX_ITEMS;
+  }
+  function resetRows(items) {
+    rowsEl.innerHTML = '';
+    const list = items && items.length ? items : [{}, {}, {}, {}];
+    list.forEach(it => addRow(it.name || ''));
+  }
+  function applyBudget(role) {
+    $('budgetNote').innerHTML = '';
+    const note = document.createElement('div');
+    const b = s => Object.assign(document.createElement('b'), { textContent: s });
+    note.append('欲しいものを好きなだけ入れてください（', b('2〜100個'), '）。当たる確率は、ふたりの入力がそろったあとに',
+      b('「確率ルーレット」'), 'でランダムに決まります。');
+    $('budgetNote').appendChild(note);
+  }
+  $('addRowBtn').addEventListener('click', () => addRow('', true));
+
+  const roleBtns = $('formCard').querySelectorAll('.role-btn');
+  function renderForm() {
+    roleBtns.forEach(b => {
+      const r = b.dataset.role;
+      const takenByOther = status[r] && !myToken(r);
+      b.disabled = takenByOther;
+      b.querySelector('small').textContent = takenByOther ? '相手が送信済み' : (status[r] ? '送信済み' : '');
+      b.setAttribute('aria-pressed', String(r === myRole));
+    });
+    const bothDone = status.husband && status.wife;
+    // ふたりとも送信済みなら、この端末で送信した人以外にはフォームを出さない
+    $('formCard').hidden = bothDone && !(myRole && status[myRole]);
+    if (!myRole) { $('wishForm').hidden = true; $('doneBox').hidden = true; return; }
+    const submitted = status[myRole];
+    if (submitted && !editing) {
+      $('wishForm').hidden = true; $('doneBox').hidden = false;
+      if (bothDone) {
+        $('doneTitle').textContent = 'ふたりとも送信完了！';
+        $('doneText').textContent = '下のルーレットを回しましょう 🎄';
+        $('editBtn').hidden = true;
+      } else {
+        $('doneTitle').textContent = '送信しました！';
+        $('doneText').textContent = '相手の入力が終わるとルーレットが回せるようになります。';
+        $('editBtn').hidden = false;
+      }
+    } else {
+      $('wishForm').hidden = false; $('doneBox').hidden = true;
+      $('submitBtn').textContent = submitted ? '🔒 修正して送信する' : '🔒 内緒で送信する';
+    }
+  }
+
+  async function prefillOwn(role) {
+    const t = myToken(role);
+    if (!t || !status[role]) return;
+    try {
+      const items = await rpc('xmas_get_own', { p_room: roomId, p_role: role, p_token: t });
+      if (Array.isArray(items)) resetRows(items);
+    } catch (e) {}
+  }
+
+  roleBtns.forEach(b => b.addEventListener('click', async () => {
+    const r = b.dataset.role;
+    if (myRole === r) return;
+    const dirty = rows().some(x => x.querySelector('.w-name').value.trim());
+    if (myRole && !status[myRole] && dirty && !confirm('入力中の内容は消えます。切り替えますか？')) return;
+    myRole = r; editing = false;
+    ls.set(`xmas-role:${roomId}`, r);
+    applyBudget(r);
+    resetRows();
+    $('formMsg').textContent = '';
+    renderForm();
+    await prefillOwn(r);
+  }));
+
+  $('editBtn').addEventListener('click', async () => { editing = true; await prefillOwn(myRole); renderForm(); rows()[0]?.querySelector('.w-name').focus(); });
+
+  $('wishForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('formMsg'); msg.textContent = '';
+    let bad = '';
+    const items = rows().map(r => ({ name: r.querySelector('.w-name').value.trim() })).filter(it => it.name); // 空行は無視
+    if (!bad && items.length < MIN_ITEMS) bad = `欲しいものを${MIN_ITEMS}個以上入力してください`;
+    if (bad) { msg.textContent = bad; return; }
+    const btn = $('submitBtn'); btn.disabled = true;
+    try {
+      const st = await rpc('xmas_submit', { p_room: roomId, p_role: myRole, p_items: items, p_token: ensureToken(myRole) });
+      editing = false;
+      applyStatus(st);
+      toast('送信しました 🎁');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      msg.textContent = err.message;
+      refresh();
+    } finally { btn.disabled = false; }
+  });
+
+  // status / reveal
+  function applyStatus(st) {
+    if (!st || !st.exists) {
+      $('roomView').hidden = true; $('homeView').hidden = false;
+      $('homeView').querySelector('h2').textContent = '部屋が見つかりませんでした';
+      $('homeView').querySelector('p').textContent = 'リンクが正しいか確認するか、新しく部屋を作ってください。';
+      $('createRoomBtn').addEventListener('click', () => { location.href = location.pathname; }, { once: true });
+      stopPoll();
+      return;
+    }
+    status = { husband: !!st.husband, wife: !!st.wife };
+    [['husband', 'stHusband'], ['wife', 'stWife']].forEach(([r, id]) => {
+      const el = $(id); el.classList.toggle('done', status[r]);
+      el.querySelector('.st').textContent = status[r] ? '✅ 送信済み' : '⏳ 入力待ち';
+    });
+    if (myRole && status[myRole] && !myToken(myRole)) { myRole = null; }
+    renderForm();
+    if (status.husband && status.wife && !revealed) reveal();
+  }
+
+  async function reveal() {
+    try {
+      const data = await rpc('xmas_reveal', { p_room: roomId });
+      revealed = true;
+      stopPoll();
+      wheels.husband.setItems(data.husband);
+      wheels.wife.setItems(data.wife);
+      $('shareCard').hidden = true;
+      $('spinBar').hidden = false;
+      updateSpinBoth();
+      toast('ふたりの入力がそろいました！🎄');
+    } catch (e) {}
+  }
+
+  async function refresh() {
+    try { applyStatus(await rpc('xmas_status', { p_room: roomId })); }
+    catch (e) { /* 一時的な通信エラーは次のポーリングで再試行 */ }
+  }
+  function startPoll() { stopPoll(); pollT = setInterval(() => { if (!document.hidden && !revealed) refresh(); }, 4000); }
+  function stopPoll() { clearInterval(pollT); pollT = null; }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !revealed) refresh(); });
+
+  // restore my role on this device
+  const savedRole = ls.get(`xmas-role:${roomId}`);
+  if (savedRole === 'husband' || savedRole === 'wife') { myRole = savedRole; applyBudget(savedRole); }
+  resetRows();
+  refresh().then(() => { if (myRole) prefillOwn(myRole); });
+  startPoll();
 
   let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); wheels.forEach(w => w.resize()); }, 100); });
-  if (document.fonts) document.fonts.ready.then(() => wheels.forEach(w => w.draw()));
-
-  window.__wheels = wheels; // for debugging
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); wheelList.forEach(w => w.resize()); }, 100); });
+  if (document.fonts) document.fonts.ready.then(() => wheelList.forEach(w => w.draw()));
+  window.__app = { wheels, randomOdds, get status() { return status; } };
 })();
 </script>
 </body>
