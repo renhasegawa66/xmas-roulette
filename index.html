@@ -411,6 +411,18 @@
       o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 1);
     });
   }
+  function whoosh(pitch = 1) { // 急加速の「ギュイン」
+    if (muted) return;
+    const ctx = audio(); if (!ctx) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(180 * pitch, t);
+    o.frequency.exponentialRampToValueAtTime(1100 * pitch, t + 0.45);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.55);
+  }
   const muteBtn = $('muteBtn');
   const syncMute = () => { muteBtn.textContent = muted ? '🔇' : '🔊'; };
   syncMute();
@@ -661,6 +673,35 @@
       this._kt = setTimeout(() => this.pointer.classList.remove('kick'), 40);
     }
 
+    // ② 当たりルーレット: 速度プロファイル（逆回転・急加速・止まりかけ・戻り）を積分して回す。
+    // 最後に全体の速度を数%だけ補正して、狙ったマスにぴったり止まるようにする。
+    buildProfile() {
+      const R = (a, b) => a + Math.random() * (b - a);
+      const k = [ // [秒, 角速度rad/s, 字幕]
+        [0, 0, '🎲 いくよ…'],
+        [0.6, -R(2, 3.2)],            // 少し逆に引く（ため）
+        [1.1, 0],
+        [1.7, R(26, 32), '🌀 ぐるぐる〜！'], // 発進
+        [R(4.2, 4.8), R(24, 28)],
+        [R(7.6, 8.2), R(2.5, 3.5)],    // 減速
+        [R(9.2, 9.6), R(0.35, 0.8), '😳 あれ…止まる…？'], // 止まりかけ
+        [R(10.4, 10.8), R(0.3, 0.6)],
+        [R(11.0, 11.2), R(19, 25), '🔥 まだまだ！'],       // 急加速
+        [R(12.2, 12.6), R(16, 20)],
+        [R(15.0, 15.6), R(2.2, 3)],
+        [R(16.6, 17.0), R(1.0, 1.4), '🥁 ドキドキ…'],
+      ];
+      const t = k[k.length - 1][0];
+      if (Math.random() < 0.55) {
+        // 当たりを通り過ぎてから、逆回転で戻ってくる
+        k.push([t + 1.2, R(0.7, 0.9)], [t + 2.0, 0, '😱 えっ、戻る…!?'], [t + 2.8, -R(0.8, 1.1)], [t + 3.9, 0]);
+      } else {
+        // 最後までじわじわ
+        k.push([t + 1.8, R(0.55, 0.75)], [t + 3.6, 0]);
+      }
+      return k;
+    }
+
     spin() {
       if (this.spinning || this.locked || this.phase !== 'ready') return Promise.resolve(null);
       audio();
@@ -669,26 +710,41 @@
 
       const target = this.pickWeighted();
       const span = target.end - target.start;
-      const landAt = target.start + span * (0.06 + Math.random() * 0.88); // 境目ギリギリで止まることもある
+      const landAt = target.start + span * (0.06 + Math.random() * 0.88);
+      const k = this.buildProfile();
+      // 区間ごとの累積距離（台形積分）
+      const cum = [0];
+      for (let i = 1; i < k.length; i++) cum.push(cum[i - 1] + (k[i][0] - k[i - 1][0]) * (k[i][1] + k[i - 1][1]) / 2);
+      const natural = cum[cum.length - 1];
       const r0 = this.rotation;
-      const turns = 9 + Math.floor(Math.random() * 3);
-      const need = (((-landAt - r0) % TAU) + TAU) % TAU;
-      const r1 = r0 + turns * TAU + need;
-      const duration = 11000 + Math.random() * 2000;
+      const delta = (((-landAt - (r0 + natural)) % TAU) + TAU + Math.PI) % TAU - Math.PI; // -π〜π の補正量
+      const f = (natural + delta) / natural;
+      const duration = k[k.length - 1][0] * 1000;
+      const dist = sec => { // sec 秒時点の移動距離
+        let i = 1; while (i < k.length - 1 && sec > k[i][0]) i++;
+        const [t0, v0] = k[i - 1], [t1, v1] = k[i];
+        const u = Math.min(Math.max(sec - t0, 0), t1 - t0);
+        const v = v0 + (v1 - v0) * (u / (t1 - t0));
+        return { d: cum[i - 1] + u * (v0 + v) / 2, v, i };
+      };
       const start = performance.now();
-      const ease = t => 1 - Math.pow(1 - t, 4); // 速く回って、最後の数秒は「タッ……タッ……」とじわじわ止まる
-      let lastIdx = this.indexAt(r0), lastLight = 0;
+      let lastIdx = this.indexAt(r0), lastLight = 0, lastCap = -1, whooshed = false;
 
       return new Promise(resolve => {
         const frame = now => {
-          const t = Math.max(0, Math.min(1, (now - start) / duration));
-          this.rotation = r0 + (r1 - r0) * ease(t);
-          if (now - lastLight > 120) { this.lightPhase = this.lightPhase ? 0 : 1; lastLight = now; }
+          const ms = Math.max(0, Math.min(duration, now - start));
+          const { d, v, i } = dist(ms / 1000);
+          this.rotation = r0 + d * f;
+          // 字幕
+          for (let j = i - 1; j >= 0; j--) if (k[j][2]) { if (j !== lastCap) { lastCap = j; this.resultEl.textContent = k[j][2]; if (k[j][2].startsWith('🔥') && !whooshed) { whooshed = true; whoosh(this.pitch); } } break; }
+          // ライトの点滅は速度に合わせる
+          if (now - lastLight > Math.max(60, 400 - Math.abs(v) * 12)) { this.lightPhase = this.lightPhase ? 0 : 1; lastLight = now; }
           const idx = this.indexAt(this.rotation);
           if (idx !== lastIdx) { tick(this.pitch); this.kickPointer(); lastIdx = idx; }
           this.draw();
-          if (t < 1) { requestAnimationFrame(frame); return; }
-          this.rotation = r1 % TAU;
+          if (ms < duration) { requestAnimationFrame(frame); return; }
+          this.rotation = (r0 + natural * f) % TAU;
+          this.draw();
           this.spinning = false; this.phase = 'done'; this.updateBtn(); updateSpinBoth();
           this.resultEl.textContent = '🎁 ' + target.seg.text;
           void this.resultEl.offsetWidth; this.resultEl.classList.add('pop');
